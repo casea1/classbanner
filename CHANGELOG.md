@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-22
+
 ### Fixed
 - The taskbar's right-click menu (Task Manager, Taskbar settings) and other menus or pop-ups that open over a banner
   could disappear behind the banner a moment after opening. Opening the menu makes the taskbar the active window, and
