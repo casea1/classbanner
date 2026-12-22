@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-22
+
+### Fixed
+- The taskbar's right-click menu (Task Manager, Taskbar settings) and other menus or pop-ups that open over a banner
+  could disappear behind the banner a moment after opening. Opening the menu makes the taskbar the active window, and
+  the banner used that, and its 2-second check, to put itself back on top. It now leaves a menu, tooltip or shell
+  pop-up (Start, search, notifications, hidden tray icons) in front while it overlaps the banner.
+
 ## [1.7.1] - 2026-10-27
 
 ### Fixed

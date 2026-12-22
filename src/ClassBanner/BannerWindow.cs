@@ -87,7 +87,29 @@ internal sealed unsafe class BannerWindow : Win32Window
     {
         // While the banner's own menu or About box is open, raising the banner would put it over them.
         if (_host.OwnUiInFront()) return;
-        SetWindowPos(Handle, ZOrderTarget(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        var target = ZOrderTarget();
+        // Nor over another program's menu or pop-up that is open on top of it (the taskbar's right-click menu).
+        if (target == HWND_TOPMOST && MenuOverBanner()) return;
+        SetWindowPos(Handle, target, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
+    /// <summary>Whether a menu, tooltip or shell pop-up is in front of this banner and overlaps it.</summary>
+    private bool MenuOverBanner()
+    {
+        var above = new List<WindowAbove>();
+        var ownPid = (uint)Environment.ProcessId;
+        for (var hwnd = GetTopWindow(0); hwnd != 0 && hwnd != Handle; hwnd = GetWindow(hwnd, GW_HWNDNEXT))
+        {
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || IsCloaked(hwnd)) continue;
+            GetWindowThreadProcessId(hwnd, out var pid);
+            if (pid == ownPid) continue;
+            var rect = GetVisibleBounds(hwnd);
+            if (rect.IsEmpty) continue;
+            var style = (uint)(long)GetWindowLongPtrW(hwnd, GWL_STYLE);
+            var popup = (style & WS_POPUP) != 0 && (style & WS_CAPTION) != WS_CAPTION;
+            above.Add(new WindowAbove(rect, GetClassName(hwnd), popup));
+        }
+        return TransientUi.IsOver(ActualRect, Slot.MonitorBounds, above);
     }
 
     /// <summary>

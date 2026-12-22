@@ -630,3 +630,33 @@ public class ExportCommandTests
         Assert.Equal(CommandKind.Export, CommandLine.Parse(["export"]).Kind);
     }
 }
+
+public class TransientUiTests
+{
+    private static readonly ScreenRect Monitor = new(0, 0, 1920, 1080);
+    // The bottom banner, sitting above a 48 px taskbar.
+    private static readonly ScreenRect Bottom = new(0, 1017, 1920, 1032);
+
+    [Theory]
+    [InlineData("#32768")]                  // Windows 10 taskbar menu
+    [InlineData("Xaml_WindowedPopupClass")] // Windows 11 taskbar menu
+    [InlineData("Windows.UI.Core.CoreWindow")]
+    public void Taskbar_menu_over_the_bottom_banner_keeps_it_from_being_raised(string className) =>
+        Assert.True(TransientUi.IsOver(Bottom, Monitor, [new WindowAbove(new ScreenRect(900, 930, 1150, 1032), className, true)]));
+
+    [Fact]
+    public void A_menu_elsewhere_on_the_screen_does_not_count() =>
+        Assert.False(TransientUi.IsOver(Bottom, Monitor, [new WindowAbove(new ScreenRect(100, 100, 300, 400), "#32768", true)]));
+
+    [Fact]
+    public void Another_apps_small_captionless_popup_counts() =>
+        Assert.True(TransientUi.IsOver(Bottom, Monitor, [new WindowAbove(new ScreenRect(1500, 800, 1800, 1030), "Chrome_WidgetWin_1", true)]));
+
+    [Fact]
+    public void A_captionless_full_screen_window_is_not_a_menu() =>
+        Assert.False(TransientUi.IsOver(Bottom, Monitor, [new WindowAbove(Monitor, "Chrome_WidgetWin_1", true)]));
+
+    [Fact]
+    public void An_ordinary_always_on_top_window_is_not_a_menu() =>
+        Assert.False(TransientUi.IsOver(Bottom, Monitor, [new WindowAbove(new ScreenRect(1500, 800, 1800, 1030), "Notepad", false)]));
+}
